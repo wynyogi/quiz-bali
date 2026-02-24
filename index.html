@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaQuiz - Balinese Script</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 1rem;
+            font-weight: bold;
+        }
+
+        .mode-badge {
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .speaker-box {
+            background: #f59e0b; /* Amber color for Bali version */
+            width: 80px;
+            height: 80px;
+            margin: 1.5rem auto;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            cursor: pointer;
+            color: white;
+            transition: transform 0.1s;
+        }
+
+        .speaker-box:active { transform: scale(0.9); }
+
+        .instruction {
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+            color: #334155;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn-option {
+            font-family: inherit;
+            background: white;
+            border: 2px solid #e2e8f0;
+            padding: 15px;
+            font-size: 2.2rem; /* Larger for intricate scripts */
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #1e293b;
+        }
+
+        .btn-option:hover:not([disabled]) { border-color: #f59e0b; background: #fffbeb; }
+        .correct { background: #22c55e !important; border-color: #22c55e !important; color: white !important; }
+        .wrong { background: #ef4444 !important; border-color: #ef4444 !important; color: white !important; }
+
+        .result-screen h2 { color: #1e293b; }
+        .percentage { font-size: 3rem; font-weight: 800; color: #f59e0b; margin: 10px 0; }
+        
+        .btn-action {
+            margin-top: 20px;
+            padding: 15px;
+            width: 100%;
+            background: #0f172a;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-container">
+    <div class="status-header">
+        <span id="progress-text">Question 1 / 18</span>
+        <span class="mode-badge" id="mode-text">Main Round</span>
+    </div>
+    
+    <div class="instruction">Listen and choose the correct script:</div>
+    
+    <div class="speaker-box" onclick="playVoice()">🔊</div>
+    
+    <div class="options-grid" id="options"></div>
+</div>
+
+<script>
+    // 18 Core Balinese Script (Aksara Wreastra)
+    const baliAlphabet = [
+        { v: "ᬳ", s: "Ha" }, { v: "ᬦ", s: "Na" }, { v: "ᬘ", s: "Ca" },
+        { v: "ᬭ", s: "Ra" }, { v: "ᬓ", s: "Ka" }, { v: "ᬤ", s: "Da" },
+        { v: "ᬢ", s: "Ta" }, { v: "ᬲ", s: "Sa" }, { v: "ᬯ", s: "Wa" },
+        { v: "ᬮ", s: "La" }, { v: "ᬫ", s: "Ma" }, { v: "ᬕ", s: "Ga" },
+        { v: "ᬩ", s: "Ba" }, { v: "ᬗ", s: "Nga" }, { v: "ᬧ", s: "Pa" },
+        { v: "ᬚ", s: "Ja" }, { v: "ᬬ", s: "Ya" }, { v: "ᬜ", s: "Nya" }
+    ];
+
+    let currentQuestions = [...baliAlphabet];
+    let remedyList = [];
+    let currentIdx = 0;
+    let correctCount = 0;
+    let isRemedyMode = false;
+    let initialTotal = baliAlphabet.length;
+
+    function playVoice() {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(currentQuestions[currentIdx].s);
+        // Using Indonesian (id-ID) as it's phonetically the closest match to Balinese
+        utterance.lang = 'id-ID'; 
+        utterance.rate = 0.8;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function loadQuestion() {
+        const total = currentQuestions.length;
+        document.getElementById('progress-text').innerText = `Script ${currentIdx + 1} / ${total}`;
+        document.getElementById('mode-text').innerText = isRemedyMode ? "Remedy Session" : "Main Round";
+        
+        const item = currentQuestions[currentIdx];
+        
+        let choices = [item.v];
+        while(choices.length < 4) {
+            let rand = baliAlphabet[Math.floor(Math.random() * baliAlphabet.length)].v;
+            if(!choices.includes(rand)) choices.push(rand);
+        }
+        choices.sort(() => Math.random() - 0.5);
+
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-option';
+            btn.innerText = c;
+            btn.onclick = () => checkAnswer(c, btn);
+            optionsDiv.appendChild(btn);
+        });
+
+        setTimeout(playVoice, 500);
+    }
+
+    function checkAnswer(selected, btn) {
+        const correct = currentQuestions[currentIdx].v;
+        const allBtns = document.querySelectorAll('.btn-option');
+        allBtns.forEach(b => b.disabled = true);
+
+        if(selected === correct) {
+            btn.classList.add('correct');
+            if(!isRemedyMode) correctCount++;
+        } else {
+            btn.classList.add('wrong');
+            allBtns.forEach(b => { if(b.innerText === correct) b.classList.add('correct'); });
+            
+            if(!remedyList.find(i => i.v === currentQuestions[currentIdx].v)) {
+                remedyList.push(currentQuestions[currentIdx]);
+            }
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            if(currentIdx < currentQuestions.length) {
+                loadQuestion();
+            } else {
+                handleRoundEnd();
+            }
+        }, 1200);
+    }
+
+    function handleRoundEnd() {
+        if(!isRemedyMode) {
+            showPreRemedyResult();
+        } else {
+            showFinalResult();
+        }
+    }
+
+    function showPreRemedyResult() {
+        const percentage = Math.round((correctCount / initialTotal) * 100);
+        const container = document.getElementById('quiz-container');
+        
+        let remedyHtml = remedyList.length > 0 
+            ? `<p>You missed <b>${remedyList.length}</b> scripts.</p>
+               <button class="btn-action" onclick="startRemedy()">Start Remedy Session</button>`
+            : `<p>Suksma! Perfect score.</p>
+               <button class="btn-action" onclick="location.reload()">Play Again</button>`;
+
+        container.innerHTML = `
+            <div class="result-screen">
+                <h2>Main Round Result</h2>
+                <div class="percentage">${percentage}%</div>
+                <p>Correct: ${correctCount} out of ${initialTotal}</p>
+                ${remedyHtml}
+            </div>
+        `;
+    }
+
+    function startRemedy() {
+        isRemedyMode = true;
+        currentQuestions = [...remedyList];
+        remedyList = [];
+        currentIdx = 0;
+        
+        const container = document.getElementById('quiz-container');
+        container.innerHTML = `
+            <div class="status-header">
+                <span id="progress-text"></span>
+                <span class="mode-badge" id="mode-text"></span>
+            </div>
+            <div class="instruction">Listen and choose the correct script:</div>
+            <div class="speaker-box" onclick="playVoice()">🔊</div>
+            <div class="options-grid" id="options"></div>
+        `;
+        loadQuestion();
+    }
+
+    function showFinalResult() {
+        const container = document.getElementById('quiz-container');
+        container.innerHTML = `
+            <div class="result-screen">
+                <h2>All Done!</h2>
+                <p>Remedy session complete.</p>
+                <div class="speaker-box" style="background:#22c55e">✔</div>
+                <button class="btn-action" onclick="location.reload()">Restart Quiz</button>
+            </div>
+        `;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
